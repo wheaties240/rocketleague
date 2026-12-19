@@ -1,1 +1,659 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StatSplit | Rocket League 3v3 Analytics</title>
+  <script src="https://google.com" async defer></script>
+  <style>
+    :root {
+      --bg-base: #0f172a;
+      --bg-card: #1e293b;
+      --bg-sub: #0f172a;
+      --border: #334155;
+      --border-active: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --danger: #fb7185;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .brand-tag {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--border-active);
+    }
+    h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.85rem; color: var(--text-muted); }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%; background: var(--bg-sub); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; font-size: 0.88rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--border-active); }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 16px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-outline {
+      background: transparent; color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-outline:hover { border-color: var(--border-active); }
+    .btn-danger { color: var(--danger); border-color: rgba(251, 113, 133, 0.3); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-soft); color: var(--border-active); border-color: var(--border-active); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; background: var(--accent-soft); color: var(--border-active);
+    }
+    .badge-win { background: rgba(52, 211, 153, 0.15); color: var(--success); }
+    .badge-loss { background: rgba(251, 113, 133, 0.15); color: var(--danger); }
+    .box-row {
+      display: grid; grid-template-columns: 2fr repeat(5, 1fr) 60px;
+      gap: 8px; align-items: center; margin-bottom: 8px;
+    }
+    .hidden { display: none !important; }
+    .user-pill {
+      display: flex; align-items: center; gap: 10px; background: var(--bg-card);
+      border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="brand-tag">StatSplit Esports</div>
+        <h1>Rocket League 3v3 Tracker</h1>
+        <p class="subtitle">Series Box Scores, Shooting Efficiency &amp; Athlete Analytics</p>
+      </div>
+      <div id="auth-controls">
+        <div id="google-btn-container"></div>
+      </div>
+    </header>
+
+    <div id="signed-out-msg" class="card">
+      <h2 class="card-title" style="margin-bottom: 6px;">Coach Sign-In Required</h2>
+      <p class="subtitle">Sign in with your Google account to create your team, manage your roster, and log 3v3 series data in Supabase.</p>
+    </div>
+
+    <div id="app-main" class="hidden">
+      <!-- Team Selector / Creator -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div>
+            <span class="subtitle">Active Squad</span>
+            <h2 id="active-team-heading" class="card-title">No Team Selected</h2>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <select id="team-select" onchange="selectTeam(this.value)" style="width: auto; min-width: 190px;"></select>
+            <button class="btn-outline" onclick="toggleNewTeamForm()">+ New Team</button>
+          </div>
+        </div>
+
+        <div id="new-team-form" class="hidden" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <div class="grid-2">
+            <div>
+              <label>Team Name</label>
+              <input id="new-team-name" placeholder="e.g., Nighthawk Varsity RL" />
+            </div>
+            <div>
+              <label>Team Join Code</label>
+              <input id="new-team-code" placeholder="e.g., NHRL26" />
+            </div>
+          </div>
+          <div style="margin-top: 12px;">
+            <button class="btn" onclick="createTeam()">Create Team</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button id="tab-dashboard" class="tab-btn active" onclick="switchTab('dashboard')">Athlete Analytics</button>
+        <button id="tab-log" class="tab-btn" onclick="switchTab('log')">Log 3v3 Series</button>
+        <button id="tab-roster" class="tab-btn" onclick="switchTab('roster')">Roster Manager</button>
+      </div>
+
+      <!-- TAB 1: ANALYTICS DASHBOARD -->
+      <div id="view-dashboard">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Season Per-Game Averages</h2>
+            <select id="filter-match-type" onchange="renderDashboard()" style="width: auto;">
+              <option value="ALL">All Matches</option>
+              <option value="Official">Official Matches Only</option>
+              <option value="Scrimmage">Scrimmages Only</option>
+            </select>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Athlete</th>
+                  <th class="num">GP</th>
+                  <th class="num">Avg Score</th>
+                  <th class="num">Goals/G</th>
+                  <th class="num">Assists/G</th>
+                  <th class="num">Saves/G</th>
+                  <th class="num">Shots/G</th>
+                  <th class="num">Shot %</th>
+                  <th class="num">MVPs</th>
+                </tr>
+              </thead>
+              <tbody id="athlete-stats-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Recent Series History</h2>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Opponent</th>
+                  <th>Type</th>
+                  <th>Format</th>
+                  <th>Result</th>
+                  <th>Replay</th>
+                  <th class="num">Action</th>
+                </tr>
+              </thead>
+              <tbody id="series-history-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LOG SERIES & BOX SCORES -->
+      <div id="view-log" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Log 3v3 Series &amp; Game Box Scores</h2>
+          </div>
+          <div class="grid-4" style="margin-bottom: 16px;">
+            <div>
+              <label>Match Date</label>
+              <input type="date" id="series-date" />
+            </div>
+            <div>
+              <label>Opponent</label>
+              <input id="series-opponent" placeholder="Opponent School" />
+            </div>
+            <div>
+              <label>Match Type</label>
+              <select id="series-type">
+                <option value="Official">Official</option>
+                <option value="Scrimmage">Scrimmage</option>
+              </select>
+            </div>
+            <div>
+              <label>Series Format</label>
+              <select id="series-format" onchange="buildGameEntryCards()">
+                <option value="Bo5">Best of 5</option>
+                <option value="Bo7">Best of 7</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom: 18px;">
+            <div>
+              <label>Games Won</label>
+              <input type="number" id="series-won" min="0" max="4" value="3" />
+            </div>
+            <div>
+              <label>Games Lost</label>
+              <input type="number" id="series-lost" min="0" max="4" value="0" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label>Ballchasing.com Replay Group URL (Optional)</label>
+              <input id="series-replay" placeholder="https://ballchasing.com..." />
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <span class="subtitle">Enter stats for the 3 active athletes per game played (supports mid-series substitutions).</span>
+            <button class="btn-outline" onclick="addGameBlock()">+ Add Game</button>
+          </div>
+
+          <div id="games-entry-container"></div>
+
+          <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+            <button class="btn" onclick="saveSeries()">Save Series to Supabase</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ROSTER MANAGER -->
+      <div id="view-roster" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Team Roster (Zero-PII Display Names)</h2>
+          </div>
+          <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+            <input id="new-athlete-name" placeholder="e.g., Ethan B. or Gamertag" style="max-width: 280px;" />
+            <button class="btn" onclick="addAthlete()">Add Athlete</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Athlete</th>
+                <th>Status</th>
+                <th class="num">Action</th>
+              </tr>
+            </thead>
+            <tbody id="roster-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh';
+
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ucAqyirEzrHjBvkrmJxVNw_vMlOz-C2';
+    const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_googleusercontent.com';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentNonce = '';
+    let gsiInitialized = false;
+    let teams = [];
+    let activeTeamId = null;
+    let athletes = [];
+    let seriesList = [];
+    let gameStats = [];
+    let gameCount = 3;
+
+    // --- AUTHENTICATION (Google GSI + Supabase) ---
+    async function generateNonce() {
+      const array = new Uint8Array(16);
+      crypto.getRandomValues(array);
+      const rawNonce = Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+      const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+      const hashedNonce = Array.from(new Uint8Array(hashBuffer), b => b.toString(16).padStart(2, '0')).join('');
+      return { rawNonce, hashedNonce };
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: response.credential,
+        nonce: currentNonce
+      });
+      if (error) alert('Sign-in failed: ' + error.message);
+    }
+
+    async function initGoogleButton() {
+      const container = document.getElementById('google-btn-container');
+      if (!container) return;
+      if (!window.google?.accounts?.id) {
+        setTimeout(initGoogleButton, 300);
+        return;
+      }
+      if (!gsiInitialized) {
+        const { rawNonce, hashedNonce } = await generateNonce();
+        currentNonce = rawNonce;
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredentialResponse,
+          nonce: hashedNonce,
+          use_fedcm_for_prompt: false
+        });
+        gsiInitialized = true;
+      }
+      container.innerHTML = '';
+      window.google.accounts.id.renderButton(container, {
+        theme: 'outline', size: 'medium', shape: 'rectangular', text: 'signin_with'
+      });
+    }
+
+    async function signOut() {
+      await supabase.auth.signOut();
+      if (window.google?.accounts?.id) window.google.accounts.id.disableAutoSelect();
+    }
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user || null;
+      renderAuthUI();
+      if (currentUser) loadTeams();
+    });
+
+    function renderAuthUI() {
+      const controls = document.getElementById('auth-controls');
+      const signedOutMsg = document.getElementById('signed-out-msg');
+      const appMain = document.getElementById('app-main');
+
+      if (currentUser) {
+        const name = currentUser.user_metadata?.full_name || currentUser.email;
+        controls.innerHTML = `
+          <div class="user-pill">
+            <span>${name}</span>
+            <button class="btn-outline" style="padding: 4px 10px;" onclick="signOut()">Sign Out</button>
+          </div>`;
+        signedOutMsg.classList.add('hidden');
+        appMain.classList.remove('hidden');
+      } else {
+        controls.innerHTML = `<div id="google-btn-container"></div>`;
+        signedOutMsg.classList.remove('hidden');
+        appMain.classList.add('hidden');
+        initGoogleButton();
+      }
+    }
+
+    // --- TEAMS & DATA LOADING ---
+    async function loadTeams() {
+      const { data, error } = await supabase.from('rl_teams').select('*').order('created_at');
+      if (error) return console.error(error);
+      teams = data || [];
+      const select = document.getElementById('team-select');
+      select.innerHTML = teams.map(t => `<option value="${t.id}">${t.team_name} (${t.join_code})</option>`).join('');
+
+      if (teams.length > 0) {
+        activeTeamId = activeTeamId && teams.some(t => t.id === activeTeamId) ? activeTeamId : teams[0].id;
+        select.value = activeTeamId;
+        await selectTeam(activeTeamId);
+      } else {
+        document.getElementById('active-team-heading').textContent = 'Create your first team to begin';
+        document.getElementById('new-team-form').classList.remove('hidden');
+      }
+    }
+
+    async function selectTeam(teamId) {
+      activeTeamId = teamId;
+      const team = teams.find(t => t.id === teamId);
+      document.getElementById('active-team-heading').textContent = team ? `${team.team_name} • Code: ${team.join_code}` : 'No Team';
+      await Promise.all([loadRoster(), loadSeriesAndStats()]);
+      buildGameEntryCards();
+    }
+
+    function toggleNewTeamForm() {
+      document.getElementById('new-team-form').classList.toggle('hidden');
+    }
+
+    async function createTeam() {
+      const team_name = document.getElementById('new-team-name').value.trim();
+      const join_code = document.getElementById('new-team-code').value.trim().toUpperCase();
+      if (!team_name || !join_code) return alert('Enter both a team name and join code.');
+
+      const { data, error } = await supabase
+        .from('rl_teams')
+        .insert([{ coach_id: currentUser.id, team_name, join_code }])
+        .select()
+        .single();
+
+      if (error) return alert('Error creating team: ' + error.message);
+      document.getElementById('new-team-name').value = '';
+      document.getElementById('new-team-code').value = '';
+      document.getElementById('new-team-form').classList.add('hidden');
+      activeTeamId = data.id;
+      await loadTeams();
+    }
+
+    // --- ROSTER ---
+    async function loadRoster() {
+      if (!activeTeamId) return;
+      const { data } = await supabase.from('rl_athletes').select('*').eq('team_id', activeTeamId).order('display_name');
+      athletes = data || [];
+      renderRoster();
+    }
+
+    function renderRoster() {
+      const tbody = document.getElementById('roster-table-body');
+      tbody.innerHTML = athletes.map(a => `
+        <tr>
+          <td><strong>${a.display_name}</strong></td>
+          <td><span class="badge ${a.active ? 'badge-win' : 'badge-loss'}">${a.active ? 'Active' : 'Inactive'}</span></td>
+          <td class="num">
+            <button class="btn-outline" onclick="toggleAthleteActive('${a.id}', ${!a.active})">
+              ${a.active ? 'Bench / Deactivate' : 'Activate'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function addAthlete() {
+      if (!activeTeamId) return alert('Create or select a team first.');
+      const display_name = document.getElementById('new-athlete-name').value.trim();
+      if (!display_name) return;
+      const { error } = await supabase.from('rl_athletes').insert([{ team_id: activeTeamId, display_name }]);
+      if (error) return alert(error.message);
+      document.getElementById('new-athlete-name').value = '';
+      await loadRoster();
+      buildGameEntryCards();
+    }
+
+    async function toggleAthleteActive(id, active) {
+      await supabase.from('rl_athletes').update({ active }).eq('id', id);
+      await loadRoster();
+      buildGameEntryCards();
+    }
+
+    // --- SERIES & BOX SCORE ENTRY ---
+    function buildGameEntryCards() {
+      const container = document.getElementById('games-entry-container');
+      const activeAthletes = athletes.filter(a => a.active);
+      const optionsHtml = `<option value="">-- Select Athlete --</option>` +
+        activeAthletes.map(a => `<option value="${a.id}">${a.display_name}</option>`).join('');
+
+      let html = '';
+      for (let g = 1; g <= gameCount; g++) {
+        html += `
+          <div style="background: var(--bg-sub); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;">
+            <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 10px; color: var(--border-active);">Game ${g} Box Score</div>
+            <div class="box-row" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">
+              <div>Athlete</div><div>Score</div><div>Goals</div><div>Assists</div><div>Saves</div><div>Shots</div><div>MVP</div>
+            </div>
+            ${[0, 1, 2].map(slot => `
+              <div class="box-row" data-game="${g}" data-slot="${slot}">
+                <select class="inp-athlete">${optionsHtml}</select>
+                <input type="number" class="inp-score" min="0" placeholder="0" />
+                <input type="number" class="inp-goals" min="0" placeholder="0" />
+                <input type="number" class="inp-assists" min="0" placeholder="0" />
+                <input type="number" class="inp-saves" min="0" placeholder="0" />
+                <input type="number" class="inp-shots" min="0" placeholder="0" />
+                <input type="checkbox" class="inp-mvp" style="width: 18px; height: 18px;" />
+              </div>
+            `).join('')}
+          </div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function addGameBlock() {
+      const maxGames = document.getElementById('series-format').value === 'Bo7' ? 7 : 5;
+      if (gameCount >= maxGames) return alert(`Maximum ${maxGames} games for this series format.`);
+      gameCount++;
+      buildGameEntryCards();
+    }
+
+    async function saveSeries() {
+      if (!activeTeamId) return alert('Select a team first.');
+      const match_date = document.getElementById('series-date').value || new Date().toISOString().slice(0, 10);
+      const opponent = document.getElementById('series-opponent').value.trim();
+      const match_type = document.getElementById('series-type').value;
+      const series_format = document.getElementById('series-format').value;
+      const games_won = parseInt(document.getElementById('series-won').value || '0', 10);
+      const games_lost = parseInt(document.getElementById('series-lost').value || '0', 10);
+      const ballchasing_url = document.getElementById('series-replay').value.trim() || null;
+
+      if (!opponent) return alert('Enter an opponent name.');
+
+      const rows = [];
+      document.querySelectorAll('.box-row[data-game]').forEach(row => {
+        const athlete_id = row.querySelector('.inp-athlete').value;
+        if (!athlete_id) return;
+        rows.push({
+          team_id: activeTeamId,
+          athlete_id,
+          game_number: parseInt(row.dataset.game, 10),
+          score: parseInt(row.querySelector('.inp-score').value || '0', 10),
+          goals: parseInt(row.querySelector('.inp-goals').value || '0', 10),
+          assists: parseInt(row.querySelector('.inp-assists').value || '0', 10),
+          saves: parseInt(row.querySelector('.inp-saves').value || '0', 10),
+          shots: parseInt(row.querySelector('.inp-shots').value || '0', 10),
+          mvp: row.querySelector('.inp-mvp').checked
+        });
+      });
+
+      if (rows.length === 0) return alert('Select at least one athlete in the game box scores.');
+
+      const { data: seriesData, error: seriesErr } = await supabase
+        .from('rl_series')
+        .insert([{ team_id: activeTeamId, match_date, opponent, match_type, series_format, games_won, games_lost, ballchasing_url }])
+        .select()
+        .single();
+
+      if (seriesErr) return alert('Error saving series: ' + seriesErr.message);
+
+      const statsPayload = rows.map(r => ({ ...r, series_id: seriesData.id }));
+      const { error: statsErr } = await supabase.from('rl_game_stats').insert(statsPayload);
+      if (statsErr) return alert('Error saving box scores: ' + statsErr.message);
+
+      document.getElementById('series-opponent').value = '';
+      document.getElementById('series-replay').value = '';
+      gameCount = 3;
+      buildGameEntryCards();
+      await loadSeriesAndStats();
+      switchTab('dashboard');
+    }
+
+    async function deleteSeries(seriesId) {
+      if (!confirm('Delete this series and all of its game box scores?')) return;
+      await supabase.from('rl_series').delete().eq('id', seriesId);
+      await loadSeriesAndStats();
+    }
+
+    // --- ANALYTICS ENGINE ---
+    async function loadSeriesAndStats() {
+      if (!activeTeamId) return;
+      const [sRes, gRes] = await Promise.all([
+        supabase.from('rl_series').select('*').eq('team_id', activeTeamId).order('match_date', { ascending: false }),
+        supabase.from('rl_game_stats').select('*').eq('team_id', activeTeamId)
+      ]);
+      seriesList = sRes.data || [];
+      gameStats = gRes.data || [];
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const typeFilter = document.getElementById('filter-match-type').value;
+      const allowedSeriesIds = new Set(
+        seriesList.filter(s => typeFilter === 'ALL' || s.match_type === typeFilter).map(s => s.id)
+      );
+      const filteredStats = gameStats.filter(g => allowedSeriesIds.has(g.series_id));
+
+      const statsBody = document.getElementById('athlete-stats-body');
+      statsBody.innerHTML = athletes.map(a => {
+        const logs = filteredStats.filter(g => g.athlete_id === a.id);
+        const gp = logs.length;
+        if (gp === 0) {
+          return `<tr><td>${a.display_name}</td><td class="num">0</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">0</td></tr>`;
+        }
+        const sum = key => logs.reduce((acc, row) => acc + (row[key] || 0), 0);
+        const totalGoals = sum('goals');
+        const totalShots = sum('shots');
+        const shotPct = totalShots > 0 ? ((totalGoals / totalShots) * 100).toFixed(1) + '%' : '0.0%';
+        const mvps = logs.filter(l => l.mvp).length;
+
+        return `
+          <tr>
+            <td><strong>${a.display_name}</strong></td>
+            <td class="num">${gp}</td>
+            <td class="num">${Math.round(sum('score') / gp)}</td>
+            <td class="num">${(totalGoals / gp).toFixed(2)}</td>
+            <td class="num">${(sum('assists') / gp).toFixed(2)}</td>
+            <td class="num">${(sum('saves') / gp).toFixed(2)}</td>
+            <td class="num">${(totalShots / gp).toFixed(2)}</td>
+            <td class="num">${shotPct}</td>
+            <td class="num">${mvps}</td>
+          </tr>`;
+      }).join('');
+
+      const historyBody = document.getElementById('series-history-body');
+      historyBody.innerHTML = seriesList.map(s => {
+        const won = s.games_won > s.games_lost;
+        return `
+          <tr>
+            <td>${s.match_date}</td>
+            <td><strong>vs. ${s.opponent}</strong></td>
+            <td><span class="badge">${s.match_type}</span></td>
+            <td>${s.series_format}</td>
+            <td><span class="badge ${won ? 'badge-win' : 'badge-loss'}">${won ? 'W' : 'L'} ${s.games_won}-${s.games_lost}</span></td>
+            <td>${s.ballchasing_url ? `<a href="${s.ballchasing_url}" target="_blank" style="color: var(--border-active);">Replay</a>` : '-'}</td>
+            <td class="num"><button class="btn-outline btn-danger" style="padding: 4px 10px;" onclick="deleteSeries('${s.id}')">Delete</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      ['dashboard', 'log', 'roster'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+      });
+    }
+
+    document.getElementById('series-date').value = new Date().toISOString().slice(0, 10);
+
+    window.signOut = signOut;
+    window.selectTeam = selectTeam;
+    window.toggleNewTeamForm = toggleNewTeamForm;
+    window.createTeam = createTeam;
+    window.addAthlete = addAthlete;
+    window.toggleAthleteActive = toggleAthleteActive;
+    window.buildGameEntryCards = buildGameEntryCards;
+    window.addGameBlock = addGameBlock;
+    window.saveSeries = saveSeries;
+    window.deleteSeries = deleteSeries;
+    window.renderDashboard = renderDashboard;
+    window.switchTab = switchTab;
+
+    renderAuthUI();
+  </script>
+</body>
+</html>
