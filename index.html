@@ -616,6 +616,24 @@
       buildGameEntryCards();
       renderDashboard();
     }
+    
+    async function addAthlete() {
+      if (!currentTeam) return;
+      const input = document.getElementById('new-athlete-name');
+      const display_name = input.value.trim();
+      if (!display_name) return alert('Enter an athlete name or gamer tag.');
+      const { error } = await supabase.from('rl_athletes').insert({
+        team_id: currentTeam.id,
+        display_name,
+        status: 'active',
+        active: true
+      });
+      if (error) return alert('Error adding athlete: ' + error.message);
+      input.value = '';
+      await loadRoster();
+      buildGameEntryCards();
+    }
+
 
     // --- SERIES & BOX SCORE ENTRY ---
     function buildGameEntryCards() {
