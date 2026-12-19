@@ -110,7 +110,7 @@
     </header>
 
     <div id="signed-out-msg">
-      <div class="grid-2" style="margin-bottom: 20px;">
+      <div id="signed-out-cards" class="grid-2" style="margin-bottom: 20px;">
         <div class="card" style="margin-bottom: 0;">
           <div class="brand-tag" style="margin-bottom: 4px;">Athletes</div>
           <h2 class="card-title" style="margin-bottom: 6px;">Athlete Match Log</h2>
@@ -894,6 +894,7 @@
       document.getElementById('ath-success-banner').classList.add('hidden');
       document.getElementById('ath-draft-status').textContent = saved ? 'Restored unsaved draft' : '';
       document.getElementById('athlete-log-panel').classList.remove('hidden');
+      document.getElementById('signed-out-cards').classList.add('hidden');
       await refreshTodaysSubmissions();
     }
 
@@ -902,6 +903,7 @@
       athleteModeRoster = [];
       document.getElementById('athlete-join-code').value = '';
       document.getElementById('athlete-log-panel').classList.add('hidden');
+      document.getElementById('signed-out-cards').classList.remove('hidden');
     }
 
     function onAthleteDateChange() {
