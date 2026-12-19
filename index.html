@@ -343,29 +343,38 @@
       </div>
 
       <!-- TAB 3: ROSTER MANAGER -->
-      <div id="view-roster" class="hidden">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Team Roster (Zero-PII Display Names)</h2>
-          </div>
-          <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
-            <input id="new-athlete-name" placeholder="e.g., Sally R. or Gamertag" style="max-width: 280px;" />
-            <button class="btn" onclick="addAthlete()">Add Athlete</button>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Athlete</th>
-                <th>Status</th>
-                <th class="num">Action</th>
-              </tr>
-            </thead>
-            <tbody id="roster-table-body"></tbody>
-          </table>
+    <div id="view-roster" class="card hidden">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Team Roster</h2>
+          <p class="subtitle">Use first name + last initial or gamer tags (zero student PII).</p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <input id="new-athlete-name" placeholder="e.g., Sally R. or Blaze" style="width: 210px;" />
+          <button class="btn" onclick="addAthlete()">+ Add Athlete</button>
         </div>
       </div>
+
+      <!-- Roster Status Sub-Tabs -->
+      <div class="tabs" style="margin-bottom: 14px;">
+        <button class="tab active" id="rtab-active" onclick="setRosterFilter('active')">Active (<span id="count-active">0</span>)</button>
+        <button class="tab" id="rtab-inactive" onclick="setRosterFilter('inactive')">Inactive / Off-Season (<span id="count-inactive">0</span>)</button>
+        <button class="tab" id="rtab-archived" onclick="setRosterFilter('archived')">Archived / Graduated (<span id="count-archived">0</span>)</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Display Name</th>
+              <th>Status</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="roster-table-body"></tbody>
+        </table>
+      </div>
     </div>
-  </div>
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
