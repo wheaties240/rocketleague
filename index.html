@@ -528,36 +528,93 @@
       renderRoster();
     }
 
+    let rosterFilter = 'active';
+
+    function setRosterFilter(status) {
+      rosterFilter = status;
+      ['active', 'inactive', 'archived'].forEach(s => {
+        document.getElementById(`rtab-${s}`).classList.toggle('active', s === status);
+      });
+      renderRoster();
+    }
+
     function renderRoster() {
+      document.getElementById('count-active').textContent = athletes.filter(a => a.status === 'active').length;
+      document.getElementById('count-inactive').textContent = athletes.filter(a => a.status === 'inactive').length;
+      document.getElementById('count-archived').textContent = athletes.filter(a => a.status === 'archived').length;
+
+      const filtered = athletes.filter(a => a.status === rosterFilter);
       const tbody = document.getElementById('roster-table-body');
-      tbody.innerHTML = athletes.map(a => `
-        <tr>
-          <td><strong>${a.display_name}</strong></td>
-          <td><span class="badge ${a.active ? 'badge-win' : 'badge-loss'}">${a.active ? 'Active' : 'Inactive'}</span></td>
-          <td class="num">
-            <button class="btn-outline" onclick="toggleAthleteActive('${a.id}', ${!a.active})">
-              ${a.active ? 'Bench / Deactivate' : 'Activate'}
-            </button>
-          </td>
-        </tr>
-      `).join('');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="subtitle" style="text-align:center; padding: 20px;">No ${rosterFilter} athletes.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const safeName = a.display_name.replace(/'/g, "\\'");
+        const badgeClass = a.status === 'active' ? 'badge-win' : (a.status === 'inactive' ? 'badge-type' : 'badge-loss');
+        const statusLabel = a.status === 'active' ? 'Active' : (a.status === 'inactive' ? 'Inactive' : 'Archived');
+
+        let statusButtons = '';
+        if (a.status === 'active') {
+          statusButtons = `
+            <button class="btn-outline" onclick="setAthleteStatus('${a.id}', 'inactive')">Deactivate</button>
+            <button class="btn-outline" onclick="setAthleteStatus('${a.id}', 'archived')">Archive</button>
+          `;
+        } else if (a.status === 'inactive') {
+          statusButtons = `
+            <button class="btn-outline" onclick="setAthleteStatus('${a.id}', 'active')">Reactivate</button>
+            <button class="btn-outline" onclick="setAthleteStatus('${a.id}', 'archived')">Archive</button>
+          `;
+        } else {
+          statusButtons = `
+            <button class="btn-outline" onclick="setAthleteStatus('${a.id}', 'active')">Restore to Active</button>
+          `;
+        }
+
+        return `
+          <tr>
+            <td><strong>${a.display_name}</strong></td>
+            <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+            <td class="num" style="display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
+              <button class="btn-outline" onclick="editAthlete('${a.id}', '${safeName}')">Edit</button>
+              ${statusButtons}
+              <button class="btn-outline btn-danger" onclick="deleteAthlete('${a.id}', '${safeName}')">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    async function addAthlete() {
-      if (!activeTeamId) return alert('Create or select a team first.');
-      const display_name = document.getElementById('new-athlete-name').value.trim();
-      if (!display_name) return;
-      const { error } = await supabase.from('rl_athletes').insert([{ team_id: activeTeamId, display_name }]);
+    async function setAthleteStatus(id, newStatus) {
+      const { error } = await supabase
+        .from('rl_athletes')
+        .update({ status: newStatus, active: newStatus === 'active' })
+        .eq('id', id);
       if (error) return alert(error.message);
-      document.getElementById('new-athlete-name').value = '';
       await loadRoster();
       buildGameEntryCards();
+      renderDashboard();
     }
 
-    async function toggleAthleteActive(id, active) {
-      await supabase.from('rl_athletes').update({ active }).eq('id', id);
+    async function editAthlete(id, currentName) {
+      const updated = prompt('Edit athlete display name:', currentName);
+      if (!updated || updated.trim() === '' || updated.trim() === currentName) return;
+      const { error } = await supabase.from('rl_athletes').update({ display_name: updated.trim() }).eq('id', id);
+      if (error) return alert(error.message);
       await loadRoster();
       buildGameEntryCards();
+      renderDashboard();
+    }
+
+    async function deleteAthlete(id, name) {
+      if (!confirm(`Delete ${name} permanently? Any game box scores logged for ${name} will also be removed.`)) return;
+      const { error } = await supabase.from('rl_athletes').delete().eq('id', id);
+      if (error) return alert(error.message);
+      await loadRoster();
+      buildGameEntryCards();
+      renderDashboard();
     }
 
     // --- SERIES & BOX SCORE ENTRY ---
