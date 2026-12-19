@@ -620,7 +620,7 @@
     // --- SERIES & BOX SCORE ENTRY ---
     function buildGameEntryCards() {
       const container = document.getElementById('games-entry-container');
-      const activeAthletes = athletes.filter(a => a.active);
+      const activeAthletes = athletes.filter(a => a.status === 'active');
       const optionsHtml = `<option value="">-- Select Athlete --</option>` +
         activeAthletes.map(a => `<option value="${a.id}">${a.display_name}</option>`).join('');
 
