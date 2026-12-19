@@ -161,7 +161,7 @@
           </div>
         </div>
 
-        <div class="grid-4" style="margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;">
           <div>
             <label>Match Date</label>
             <input type="date" id="ath-series-date" onchange="onAthleteDateChange()" />
@@ -180,25 +180,17 @@
               <option value="Bo7">Best of 7</option>
             </select>
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <div>
-              <label>Won</label>
-              <input type="number" id="ath-series-won" min="0" max="4" value="3" oninput="saveAthleteDraft()" />
-            </div>
-            <div>
-              <label>Lost</label>
-              <input type="number" id="ath-series-lost" min="0" max="4" value="0" oninput="saveAthleteDraft()" />
-            </div>
-          </div>
         </div>
 
-        <!-- Compact Personal Game Table -->
+        <!-- Compact Personal Game Table with Per-Game W/L & Team Score -->
         <div class="table-wrap" style="margin-bottom: 12px;">
           <table>
             <thead>
               <tr>
                 <th>Game</th>
-                <th>Score</th>
+                <th>W / L</th>
+                <th>Game Score</th>
+                <th>My Points</th>
                 <th>Goals</th>
                 <th>Assists</th>
                 <th>Saves</th>
@@ -848,6 +840,8 @@
       const games = [];
       document.querySelectorAll('#ath-games-tbody tr').forEach(tr => {
         games.push({
+          result: tr.querySelector('.inp-result').value,
+          gameScore: tr.querySelector('.inp-game-score').value,
           score: tr.querySelector('.inp-score').value,
           goals: tr.querySelector('.inp-goals').value,
           assists: tr.querySelector('.inp-assists').value,
@@ -862,8 +856,6 @@
         date: document.getElementById('ath-series-date').value,
         type: document.getElementById('ath-series-type').value,
         format: document.getElementById('ath-series-format').value,
-        won: document.getElementById('ath-series-won').value,
-        lost: document.getElementById('ath-series-lost').value,
         games
       };
       localStorage.setItem(getDraftKey(), JSON.stringify(draft));
@@ -895,8 +887,6 @@
       document.getElementById('ath-series-opponent').value = saved?.opponent || '';
       document.getElementById('ath-series-type').value = saved?.type || 'Official';
       document.getElementById('ath-series-format').value = saved?.format || 'Bo5';
-      document.getElementById('ath-series-won').value = saved?.won ?? '3';
-      document.getElementById('ath-series-lost').value = saved?.lost ?? '0';
       if (saved?.athleteId) document.getElementById('ath-player-select').value = saved.athleteId;
 
       athGameCount = saved?.games?.length || 3;
@@ -924,9 +914,17 @@
       let html = '';
       for (let g = 1; g <= athGameCount; g++) {
         const vals = existingGames[g - 1] || {};
+        const resVal = vals.result || 'W';
         html += `
           <tr data-game="${g}">
             <td><strong>Game ${g}</strong></td>
+            <td>
+              <select class="inp-result" style="min-width: 64px; font-weight: 700;" onchange="saveAthleteDraft()">
+                <option value="W" ${resVal === 'W' ? 'selected' : ''}>W</option>
+                <option value="L" ${resVal === 'L' ? 'selected' : ''}>L</option>
+              </select>
+            </td>
+            <td><input type="text" class="inp-game-score" placeholder="3-1" style="min-width: 68px;" value="${vals.gameScore || ''}" oninput="saveAthleteDraft()" /></td>
             <td><input type="number" class="inp-score" min="0" placeholder="0" value="${vals.score || ''}" oninput="saveAthleteDraft()" /></td>
             <td><input type="number" class="inp-goals" min="0" placeholder="0" value="${vals.goals || ''}" oninput="saveAthleteDraft()" /></td>
             <td><input type="number" class="inp-assists" min="0" placeholder="0" value="${vals.assists || ''}" oninput="saveAthleteDraft()" /></td>
@@ -985,15 +983,15 @@
       const matchDate = document.getElementById('ath-series-date').value || new Date().toISOString().slice(0, 10);
       const matchType = document.getElementById('ath-series-type').value;
       const seriesFormat = document.getElementById('ath-series-format').value;
-      const gamesWon = parseInt(document.getElementById('ath-series-won').value || '0', 10);
-      const gamesLost = parseInt(document.getElementById('ath-series-lost').value || '0', 10);
 
       if (!athleteId) return alert('Select your name at the top first.');
       if (!opponent) return alert('Enter the opponent name.');
 
       const games = [];
-      let sumGoals = 0, sumAssists = 0, sumSaves = 0;
+      let sumGoals = 0, sumAssists = 0, sumSaves = 0, wins = 0, losses = 0;
       document.querySelectorAll('#ath-games-tbody tr').forEach(tr => {
+        const result = tr.querySelector('.inp-result').value;
+        const gameScore = tr.querySelector('.inp-game-score').value.trim();
         const score = tr.querySelector('.inp-score').value;
         const goals = tr.querySelector('.inp-goals').value;
         const assists = tr.querySelector('.inp-assists').value;
@@ -1001,15 +999,20 @@
         const shots = tr.querySelector('.inp-shots').value;
         const mvp = tr.querySelector('.inp-mvp').checked;
 
-        if (score !== '' || goals !== '' || assists !== '' || saves !== '' || shots !== '' || mvp) {
+        if (gameScore !== '' || score !== '' || goals !== '' || assists !== '' || saves !== '' || shots !== '' || mvp) {
           const gVal = parseInt(goals || '0', 10);
           const aVal = parseInt(assists || '0', 10);
           const svVal = parseInt(saves || '0', 10);
           sumGoals += gVal;
           sumAssists += aVal;
           sumSaves += svVal;
+          if (result === 'W') wins++;
+          else losses++;
+
           games.push({
             game_number: parseInt(tr.dataset.game, 10),
+            result,
+            game_score: gameScore,
             score: parseInt(score || '0', 10),
             goals: gVal,
             assists: aVal,
@@ -1033,8 +1036,6 @@
         p_opponent: opponent,
         p_match_type: matchType,
         p_series_format: seriesFormat,
-        p_games_won: gamesWon,
-        p_games_lost: gamesLost,
         p_ballchasing_url: null,
         p_games: games
       });
@@ -1045,11 +1046,10 @@
         return alert('Error saving stats: ' + error.message);
       }
 
-      // Clear draft & show visual confirmation banner + button flash
       localStorage.removeItem(getDraftKey());
       document.getElementById('ath-draft-status').textContent = '';
       document.getElementById('ath-success-detail').textContent =
-        `${athleteName} — vs. ${opponent} (${games.length} ${games.length === 1 ? 'Game' : 'Games'}: ${sumGoals}G / ${sumAssists}A / ${sumSaves}SV)`;
+        `${athleteName} — vs. ${opponent} (${wins}-${losses} Series: ${sumGoals}G / ${sumAssists}A / ${sumSaves}SV)`;
       document.getElementById('ath-success-banner').classList.remove('hidden');
 
       btn.textContent = 'Saved ✓';
