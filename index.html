@@ -135,58 +135,93 @@
             <span class="badge badge-win" style="margin-bottom: 4px;">Athlete Log Active</span>
             <h2 id="athlete-team-title" class="card-title">Team</h2>
           </div>
-          <button class="btn-outline" onclick="exitAthleteLog()">Change Team Code</button>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span id="ath-draft-status" class="subtitle" style="font-size: 0.78rem;"></span>
+            <button class="btn-outline" onclick="exitAthleteLog()">Change Team Code</button>
+          </div>
+        </div>
+
+        <!-- Visual Confirmation Banner (Hidden until submission succeeds) -->
+        <div id="ath-success-banner" class="hidden" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <div style="font-weight: 700; color: #34d399; font-size: 0.95rem;">Stats Submitted Successfully ✓</div>
+            <div id="ath-success-detail" class="subtitle" style="color: var(--text-main); margin-top: 2px;"></div>
+          </div>
+          <button class="btn-outline" onclick="resetAthleteFormForNext()">Log Another Series</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 14px;">
+          <div>
+            <label>Your Name (Select Once)</label>
+            <select id="ath-player-select" onchange="saveAthleteDraft()"></select>
+          </div>
+          <div>
+            <label>Opponent School / Team</label>
+            <input id="ath-series-opponent" placeholder="e.g., West High" oninput="saveAthleteDraft()" />
+          </div>
         </div>
 
         <div class="grid-4" style="margin-bottom: 16px;">
           <div>
             <label>Match Date</label>
-            <input type="date" id="ath-series-date" />
-          </div>
-          <div>
-            <label>Opponent</label>
-            <input id="ath-series-opponent" placeholder="Opponent School" />
+            <input type="date" id="ath-series-date" onchange="onAthleteDateChange()" />
           </div>
           <div>
             <label>Match Type</label>
-            <select id="ath-series-type">
+            <select id="ath-series-type" onchange="saveAthleteDraft()">
               <option value="Official">Official</option>
               <option value="Scrimmage">Scrimmage</option>
             </select>
           </div>
           <div>
             <label>Series Format</label>
-            <select id="ath-series-format" onchange="buildAthleteGameCards()">
+            <select id="ath-series-format" onchange="saveAthleteDraft()">
               <option value="Bo5">Best of 5</option>
               <option value="Bo7">Best of 7</option>
             </select>
           </div>
-        </div>
-
-        <div class="grid-4" style="margin-bottom: 18px;">
-          <div>
-            <label>Games Won</label>
-            <input type="number" id="ath-series-won" min="0" max="4" value="3" />
-          </div>
-          <div>
-            <label>Games Lost</label>
-            <input type="number" id="ath-series-lost" min="0" max="4" value="0" />
-          </div>
-          <div style="grid-column: span 2;">
-            <label>Ballchasing.com Replay Group URL (Optional)</label>
-            <input id="ath-series-replay" placeholder="https://ballchasing.com..." />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <div>
+              <label>Won</label>
+              <input type="number" id="ath-series-won" min="0" max="4" value="3" oninput="saveAthleteDraft()" />
+            </div>
+            <div>
+              <label>Lost</label>
+              <input type="number" id="ath-series-lost" min="0" max="4" value="0" oninput="saveAthleteDraft()" />
+            </div>
           </div>
         </div>
 
-        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-          <span class="subtitle">Log stats for the 3 active athletes per game played.</span>
-          <button class="btn-outline" onclick="addAthleteGameBlock()">+ Add Game</button>
+        <!-- Compact Personal Game Table -->
+        <div class="table-wrap" style="margin-bottom: 12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th>Score</th>
+                <th>Goals</th>
+                <th>Assists</th>
+                <th>Saves</th>
+                <th>Shots</th>
+                <th style="text-align: center;">MVP</th>
+              </tr>
+            </thead>
+            <tbody id="ath-games-tbody"></tbody>
+          </table>
         </div>
 
-        <div id="ath-games-entry-container"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 22px;">
+          <button class="btn-outline" onclick="addAthleteGameRow()">+ Add Game</button>
+          <button id="ath-submit-btn" class="btn" onclick="submitAthleteSeries()">Submit My Stats</button>
+        </div>
 
-        <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
-          <button class="btn" onclick="submitAthleteSeries()">Submit Match Log</button>
+        <!-- Live Teammate Check-In Board -->
+        <div style="border-top: 1px solid var(--border); padding-top: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <span style="font-weight: 700; font-size: 0.88rem;">Logged for Selected Date</span>
+            <button class="btn-outline" style="padding: 4px 10px; font-size: 0.75rem;" onclick="refreshTodaysSubmissions()">Refresh</button>
+          </div>
+          <div id="ath-todays-list" class="subtitle">No logs submitted yet for this date.</div>
         </div>
       </div>
     </div>
@@ -799,10 +834,41 @@
       });
     }
     
-    // --- ATHLETE JOIN-CODE LOGGING ---
+    // --- ATHLETE JOIN-CODE LOGGING (INDIVIDUAL + AUTO-DRAFT + VISUAL CONFIRMATION) ---
     let athleteModeCode = '';
     let athleteModeRoster = [];
     let athGameCount = 3;
+
+    function getDraftKey() {
+      return `rl_ath_draft_${athleteModeCode}`;
+    }
+
+    function saveAthleteDraft() {
+      if (!athleteModeCode) return;
+      const games = [];
+      document.querySelectorAll('#ath-games-tbody tr').forEach(tr => {
+        games.push({
+          score: tr.querySelector('.inp-score').value,
+          goals: tr.querySelector('.inp-goals').value,
+          assists: tr.querySelector('.inp-assists').value,
+          saves: tr.querySelector('.inp-saves').value,
+          shots: tr.querySelector('.inp-shots').value,
+          mvp: tr.querySelector('.inp-mvp').checked
+        });
+      });
+      const draft = {
+        athleteId: document.getElementById('ath-player-select').value,
+        opponent: document.getElementById('ath-series-opponent').value,
+        date: document.getElementById('ath-series-date').value,
+        type: document.getElementById('ath-series-type').value,
+        format: document.getElementById('ath-series-format').value,
+        won: document.getElementById('ath-series-won').value,
+        lost: document.getElementById('ath-series-lost').value,
+        games
+      };
+      localStorage.setItem(getDraftKey(), JSON.stringify(draft));
+      document.getElementById('ath-draft-status').textContent = 'Draft saved locally';
+    }
 
     async function unlockAthleteLog() {
       const codeInput = document.getElementById('athlete-join-code').value.trim().toUpperCase();
@@ -820,10 +886,25 @@
       }
 
       document.getElementById('athlete-team-title').textContent = `${data.team.team_name} (${athleteModeCode})`;
-      document.getElementById('ath-series-date').value = new Date().toISOString().slice(0, 10);
-      athGameCount = 3;
-      buildAthleteGameCards();
+      document.getElementById('ath-player-select').innerHTML =
+        `<option value="">-- Select Your Name --</option>` +
+        athleteModeRoster.map(a => `<option value="${a.id}">${a.display_name}</option>`).join('');
+
+      const saved = JSON.parse(localStorage.getItem(getDraftKey()) || 'null');
+      document.getElementById('ath-series-date').value = saved?.date || new Date().toISOString().slice(0, 10);
+      document.getElementById('ath-series-opponent').value = saved?.opponent || '';
+      document.getElementById('ath-series-type').value = saved?.type || 'Official';
+      document.getElementById('ath-series-format').value = saved?.format || 'Bo5';
+      document.getElementById('ath-series-won').value = saved?.won ?? '3';
+      document.getElementById('ath-series-lost').value = saved?.lost ?? '0';
+      if (saved?.athleteId) document.getElementById('ath-player-select').value = saved.athleteId;
+
+      athGameCount = saved?.games?.length || 3;
+      buildAthleteGameRows(saved?.games || []);
+      document.getElementById('ath-success-banner').classList.add('hidden');
+      document.getElementById('ath-draft-status').textContent = saved ? 'Restored unsaved draft' : '';
       document.getElementById('athlete-log-panel').classList.remove('hidden');
+      await refreshTodaysSubmissions();
     }
 
     function exitAthleteLog() {
@@ -833,91 +914,153 @@
       document.getElementById('athlete-log-panel').classList.add('hidden');
     }
 
-    function buildAthleteGameCards() {
-      const container = document.getElementById('ath-games-entry-container');
-      const optionsHtml = `<option value="">-- Select Athlete --</option>` +
-        athleteModeRoster.map(a => `<option value="${a.id}">${a.display_name}</option>`).join('');
-
-      let html = '';
-      for (let g = 1; g <= athGameCount; g++) {
-        html += `
-          <div style="background: var(--bg-sub); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;">
-            <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 10px; color: var(--border-active);">Game ${g} Box Score</div>
-            <div class="box-row" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">
-              <div>Athlete</div><div>Score</div><div>Goals</div><div>Assists</div><div>Saves</div><div>Shots</div><div>MVP</div>
-            </div>
-            ${[0, 1, 2].map(slot => `
-              <div class="box-row" data-ath-game="${g}" data-slot="${slot}">
-                <select class="inp-athlete">${optionsHtml}</select>
-                <input type="number" class="inp-score" min="0" placeholder="0" />
-                <input type="number" class="inp-goals" min="0" placeholder="0" />
-                <input type="number" class="inp-assists" min="0" placeholder="0" />
-                <input type="number" class="inp-saves" min="0" placeholder="0" />
-                <input type="number" class="inp-shots" min="0" placeholder="0" />
-                <input type="checkbox" class="inp-mvp" style="width: 18px; height: 18px;" />
-              </div>
-            `).join('')}
-          </div>`;
-      }
-      container.innerHTML = html;
+    function onAthleteDateChange() {
+      saveAthleteDraft();
+      refreshTodaysSubmissions();
     }
 
-    function addAthleteGameBlock() {
+    function buildAthleteGameRows(existingGames = []) {
+      const tbody = document.getElementById('ath-games-tbody');
+      let html = '';
+      for (let g = 1; g <= athGameCount; g++) {
+        const vals = existingGames[g - 1] || {};
+        html += `
+          <tr data-game="${g}">
+            <td><strong>Game ${g}</strong></td>
+            <td><input type="number" class="inp-score" min="0" placeholder="0" value="${vals.score || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-goals" min="0" placeholder="0" value="${vals.goals || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-assists" min="0" placeholder="0" value="${vals.assists || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-saves" min="0" placeholder="0" value="${vals.saves || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-shots" min="0" placeholder="0" value="${vals.shots || ''}" oninput="saveAthleteDraft()" /></td>
+            <td style="text-align: center;"><input type="checkbox" class="inp-mvp" style="width: 18px; height: 18px;" ${vals.mvp ? 'checked' : ''} onchange="saveAthleteDraft()" /></td>
+          </tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function addAthleteGameRow() {
       const maxGames = document.getElementById('ath-series-format').value === 'Bo7' ? 7 : 5;
       if (athGameCount >= maxGames) return alert(`Maximum ${maxGames} games for this series format.`);
+      saveAthleteDraft();
+      const saved = JSON.parse(localStorage.getItem(getDraftKey()) || 'null');
       athGameCount++;
-      buildAthleteGameCards();
+      buildAthleteGameRows(saved?.games || []);
+    }
+
+    function resetAthleteFormForNext() {
+      document.getElementById('ath-success-banner').classList.add('hidden');
+      document.getElementById('ath-series-opponent').value = '';
+      athGameCount = 3;
+      buildAthleteGameRows([]);
+    }
+
+    async function refreshTodaysSubmissions() {
+      if (!athleteModeCode) return;
+      const dateVal = document.getElementById('ath-series-date').value || new Date().toISOString().slice(0, 10);
+      const { data, error } = await supabase.rpc('get_rl_todays_submissions', {
+        p_code: athleteModeCode,
+        p_date: dateVal
+      });
+      const container = document.getElementById('ath-todays-list');
+      if (error || !data || data.length === 0) {
+        container.innerHTML = `<span class="subtitle">No logs submitted yet for ${dateVal}.</span>`;
+        return;
+      }
+      container.innerHTML = data.map(item => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg-sub); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 0.85rem;">
+          <div>
+            <strong>${item.display_name}</strong> <span class="subtitle">vs. ${item.opponent} (${item.games_won}-${item.games_lost})</span>
+          </div>
+          <span class="badge badge-win">${item.games_logged}G · ${item.total_goals} Goals · ${item.total_assists} Ast · ${item.total_saves} Sv</span>
+        </div>
+      `).join('');
     }
 
     async function submitAthleteSeries() {
       if (!athleteModeCode) return;
-      const match_date = document.getElementById('ath-series-date').value || new Date().toISOString().slice(0, 10);
+      const selectEl = document.getElementById('ath-player-select');
+      const athleteId = selectEl.value;
+      const athleteName = selectEl.options[selectEl.selectedIndex]?.text || 'Athlete';
       const opponent = document.getElementById('ath-series-opponent').value.trim();
-      const match_type = document.getElementById('ath-series-type').value;
-      const series_format = document.getElementById('ath-series-format').value;
-      const games_won = parseInt(document.getElementById('ath-series-won').value || '0', 10);
-      const games_lost = parseInt(document.getElementById('ath-series-lost').value || '0', 10);
-      const ballchasing_url = document.getElementById('ath-series-replay').value.trim() || null;
+      const matchDate = document.getElementById('ath-series-date').value || new Date().toISOString().slice(0, 10);
+      const matchType = document.getElementById('ath-series-type').value;
+      const seriesFormat = document.getElementById('ath-series-format').value;
+      const gamesWon = parseInt(document.getElementById('ath-series-won').value || '0', 10);
+      const gamesLost = parseInt(document.getElementById('ath-series-lost').value || '0', 10);
 
-      if (!opponent) return alert('Enter an opponent name.');
+      if (!athleteId) return alert('Select your name at the top first.');
+      if (!opponent) return alert('Enter the opponent name.');
 
-      const stats = [];
-      document.querySelectorAll('.box-row[data-ath-game]').forEach(row => {
-        const athlete_id = row.querySelector('.inp-athlete').value;
-        if (!athlete_id) return;
-        stats.push({
-          athlete_id,
-          game_number: parseInt(row.dataset.athGame, 10),
-          score: parseInt(row.querySelector('.inp-score').value || '0', 10),
-          goals: parseInt(row.querySelector('.inp-goals').value || '0', 10),
-          assists: parseInt(row.querySelector('.inp-assists').value || '0', 10),
-          saves: parseInt(row.querySelector('.inp-saves').value || '0', 10),
-          shots: parseInt(row.querySelector('.inp-shots').value || '0', 10),
-          mvp: row.querySelector('.inp-mvp').checked
-        });
+      const games = [];
+      let sumGoals = 0, sumAssists = 0, sumSaves = 0;
+      document.querySelectorAll('#ath-games-tbody tr').forEach(tr => {
+        const score = tr.querySelector('.inp-score').value;
+        const goals = tr.querySelector('.inp-goals').value;
+        const assists = tr.querySelector('.inp-assists').value;
+        const saves = tr.querySelector('.inp-saves').value;
+        const shots = tr.querySelector('.inp-shots').value;
+        const mvp = tr.querySelector('.inp-mvp').checked;
+
+        if (score !== '' || goals !== '' || assists !== '' || saves !== '' || shots !== '' || mvp) {
+          const gVal = parseInt(goals || '0', 10);
+          const aVal = parseInt(assists || '0', 10);
+          const svVal = parseInt(saves || '0', 10);
+          sumGoals += gVal;
+          sumAssists += aVal;
+          sumSaves += svVal;
+          games.push({
+            game_number: parseInt(tr.dataset.game, 10),
+            score: parseInt(score || '0', 10),
+            goals: gVal,
+            assists: aVal,
+            saves: svVal,
+            shots: parseInt(shots || '0', 10),
+            mvp
+          });
+        }
       });
 
-      if (stats.length === 0) return alert('Select at least one athlete in the game box scores.');
+      if (games.length === 0) return alert('Enter your stats for at least one game.');
 
-      const { error } = await supabase.rpc('submit_rl_athlete_series', {
+      const btn = document.getElementById('ath-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const { error } = await supabase.rpc('submit_rl_individual_log', {
         p_join_code: athleteModeCode,
-        p_match_date: match_date,
+        p_athlete_id: athleteId,
+        p_match_date: matchDate,
         p_opponent: opponent,
-        p_match_type: match_type,
-        p_series_format: series_format,
-        p_games_won: games_won,
-        p_games_lost: games_lost,
-        p_ballchasing_url: ballchasing_url,
-        p_stats: stats
+        p_match_type: matchType,
+        p_series_format: seriesFormat,
+        p_games_won: gamesWon,
+        p_games_lost: gamesLost,
+        p_ballchasing_url: null,
+        p_games: games
       });
 
-      if (error) return alert('Error submitting match log: ' + error.message);
+      if (error) {
+        btn.disabled = false;
+        btn.textContent = 'Submit My Stats';
+        return alert('Error saving stats: ' + error.message);
+      }
 
-      alert('Series logged! Your coach can now see these stats on the team dashboard.');
-      document.getElementById('ath-series-opponent').value = '';
-      document.getElementById('ath-series-replay').value = '';
-      athGameCount = 3;
-      buildAthleteGameCards();
+      // Clear draft & show visual confirmation banner + button flash
+      localStorage.removeItem(getDraftKey());
+      document.getElementById('ath-draft-status').textContent = '';
+      document.getElementById('ath-success-detail').textContent =
+        `${athleteName} — vs. ${opponent} (${games.length} ${games.length === 1 ? 'Game' : 'Games'}: ${sumGoals}G / ${sumAssists}A / ${sumSaves}SV)`;
+      document.getElementById('ath-success-banner').classList.remove('hidden');
+
+      btn.textContent = 'Saved ✓';
+      btn.style.background = '#10b981';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Submit My Stats';
+        btn.style.background = '';
+      }, 2000);
+
+      await refreshTodaysSubmissions();
     }
     
     document.getElementById('series-date').value = new Date().toISOString().slice(0, 10);
