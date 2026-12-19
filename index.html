@@ -714,7 +714,128 @@
         document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
       });
     }
+    
+    // --- ATHLETE JOIN-CODE LOGGING ---
+    let athleteModeCode = '';
+    let athleteModeRoster = [];
+    let athGameCount = 3;
 
+    async function unlockAthleteLog() {
+      const codeInput = document.getElementById('athlete-join-code').value.trim().toUpperCase();
+      if (!codeInput) return alert('Enter a team join code.');
+
+      const { data, error } = await supabase.rpc('get_rl_team_by_code', { p_code: codeInput });
+      if (error || !data) {
+        return alert('Team join code not found. Double-check with your coach.');
+      }
+
+      athleteModeCode = data.team.join_code;
+      athleteModeRoster = data.athletes || [];
+      if (athleteModeRoster.length === 0) {
+        return alert('This team has no active athletes yet. Ask your coach to add the roster first.');
+      }
+
+      document.getElementById('athlete-team-title').textContent = `${data.team.team_name} (${athleteModeCode})`;
+      document.getElementById('ath-series-date').value = new Date().toISOString().slice(0, 10);
+      athGameCount = 3;
+      buildAthleteGameCards();
+      document.getElementById('athlete-log-panel').classList.remove('hidden');
+    }
+
+    function exitAthleteLog() {
+      athleteModeCode = '';
+      athleteModeRoster = [];
+      document.getElementById('athlete-join-code').value = '';
+      document.getElementById('athlete-log-panel').classList.add('hidden');
+    }
+
+    function buildAthleteGameCards() {
+      const container = document.getElementById('ath-games-entry-container');
+      const optionsHtml = `<option value="">-- Select Athlete --</option>` +
+        athleteModeRoster.map(a => `<option value="${a.id}">${a.display_name}</option>`).join('');
+
+      let html = '';
+      for (let g = 1; g <= athGameCount; g++) {
+        html += `
+          <div style="background: var(--bg-sub); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;">
+            <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 10px; color: var(--border-active);">Game ${g} Box Score</div>
+            <div class="box-row" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">
+              <div>Athlete</div><div>Score</div><div>Goals</div><div>Assists</div><div>Saves</div><div>Shots</div><div>MVP</div>
+            </div>
+            ${[0, 1, 2].map(slot => `
+              <div class="box-row" data-ath-game="${g}" data-slot="${slot}">
+                <select class="inp-athlete">${optionsHtml}</select>
+                <input type="number" class="inp-score" min="0" placeholder="0" />
+                <input type="number" class="inp-goals" min="0" placeholder="0" />
+                <input type="number" class="inp-assists" min="0" placeholder="0" />
+                <input type="number" class="inp-saves" min="0" placeholder="0" />
+                <input type="number" class="inp-shots" min="0" placeholder="0" />
+                <input type="checkbox" class="inp-mvp" style="width: 18px; height: 18px;" />
+              </div>
+            `).join('')}
+          </div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function addAthleteGameBlock() {
+      const maxGames = document.getElementById('ath-series-format').value === 'Bo7' ? 7 : 5;
+      if (athGameCount >= maxGames) return alert(`Maximum ${maxGames} games for this series format.`);
+      athGameCount++;
+      buildAthleteGameCards();
+    }
+
+    async function submitAthleteSeries() {
+      if (!athleteModeCode) return;
+      const match_date = document.getElementById('ath-series-date').value || new Date().toISOString().slice(0, 10);
+      const opponent = document.getElementById('ath-series-opponent').value.trim();
+      const match_type = document.getElementById('ath-series-type').value;
+      const series_format = document.getElementById('ath-series-format').value;
+      const games_won = parseInt(document.getElementById('ath-series-won').value || '0', 10);
+      const games_lost = parseInt(document.getElementById('ath-series-lost').value || '0', 10);
+      const ballchasing_url = document.getElementById('ath-series-replay').value.trim() || null;
+
+      if (!opponent) return alert('Enter an opponent name.');
+
+      const stats = [];
+      document.querySelectorAll('.box-row[data-ath-game]').forEach(row => {
+        const athlete_id = row.querySelector('.inp-athlete').value;
+        if (!athlete_id) return;
+        stats.push({
+          athlete_id,
+          game_number: parseInt(row.dataset.athGame, 10),
+          score: parseInt(row.querySelector('.inp-score').value || '0', 10),
+          goals: parseInt(row.querySelector('.inp-goals').value || '0', 10),
+          assists: parseInt(row.querySelector('.inp-assists').value || '0', 10),
+          saves: parseInt(row.querySelector('.inp-saves').value || '0', 10),
+          shots: parseInt(row.querySelector('.inp-shots').value || '0', 10),
+          mvp: row.querySelector('.inp-mvp').checked
+        });
+      });
+
+      if (stats.length === 0) return alert('Select at least one athlete in the game box scores.');
+
+      const { error } = await supabase.rpc('submit_rl_athlete_series', {
+        p_join_code: athleteModeCode,
+        p_match_date: match_date,
+        p_opponent: opponent,
+        p_match_type: match_type,
+        p_series_format: series_format,
+        p_games_won: games_won,
+        p_games_lost: games_lost,
+        p_ballchasing_url: ballchasing_url,
+        p_stats: stats
+      });
+
+      if (error) return alert('Error submitting match log: ' + error.message);
+
+      alert('Series logged! Your coach can now see these stats on the team dashboard.');
+      document.getElementById('ath-series-opponent').value = '';
+      document.getElementById('ath-series-replay').value = '';
+      athGameCount = 3;
+      buildAthleteGameCards();
+    }
+    
     document.getElementById('series-date').value = new Date().toISOString().slice(0, 10);
 
     window.signOut = signOut;
