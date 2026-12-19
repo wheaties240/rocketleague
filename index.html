@@ -924,12 +924,12 @@
                 <option value="L" ${resVal === 'L' ? 'selected' : ''}>L</option>
               </select>
             </td>
-            <td><input type="text" class="inp-game-score" placeholder="3-1" style="min-width: 68px;" value="${vals.gameScore || ''}" oninput="saveAthleteDraft()" /></td>
-            <td><input type="number" class="inp-score" min="0" placeholder="0" value="${vals.score || ''}" oninput="saveAthleteDraft()" /></td>
-            <td><input type="number" class="inp-goals" min="0" placeholder="0" value="${vals.goals || ''}" oninput="saveAthleteDraft()" /></td>
-            <td><input type="number" class="inp-assists" min="0" placeholder="0" value="${vals.assists || ''}" oninput="saveAthleteDraft()" /></td>
-            <td><input type="number" class="inp-saves" min="0" placeholder="0" value="${vals.saves || ''}" oninput="saveAthleteDraft()" /></td>
-            <td><input type="number" class="inp-shots" min="0" placeholder="0" value="${vals.shots || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="text" class="inp-game-score" placeholder="0-0" style="min-width: 68px;" value="${vals.gameScore || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-score" min="0" placeholder="-" value="${vals.score || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-goals" min="0" placeholder="-" value="${vals.goals || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-assists" min="0" placeholder="-" value="${vals.assists || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-saves" min="0" placeholder="-" value="${vals.saves || ''}" oninput="saveAthleteDraft()" /></td>
+            <td><input type="number" class="inp-shots" min="0" placeholder="-" value="${vals.shots || ''}" oninput="saveAthleteDraft()" /></td>
             <td style="text-align: center;"><input type="checkbox" class="inp-mvp" style="width: 18px; height: 18px;" ${vals.mvp ? 'checked' : ''} onchange="saveAthleteDraft()" /></td>
           </tr>`;
       }
