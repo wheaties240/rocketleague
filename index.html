@@ -109,9 +109,86 @@
       </div>
     </header>
 
-    <div id="signed-out-msg" class="card">
-      <h2 class="card-title" style="margin-bottom: 6px;">Coach Sign-In Required</h2>
-      <p class="subtitle">Sign in with your Google account to create your team, manage your roster, and log 3v3 series data in Supabase.</p>
+    <div id="signed-out-msg">
+      <div class="grid-2" style="margin-bottom: 20px;">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="brand-tag" style="margin-bottom: 4px;">Athletes</div>
+          <h2 class="card-title" style="margin-bottom: 6px;">Athlete Match Log</h2>
+          <p class="subtitle" style="margin-bottom: 14px;">Enter your team join code to log 3v3 series box scores—no account required.</p>
+          <div style="display: flex; gap: 8px;">
+            <input id="athlete-join-code" placeholder="Enter Join Code (e.g., NHRL26)" style="text-transform: uppercase;" />
+            <button class="btn" onclick="unlockAthleteLog()">Enter</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 0;">
+          <div class="brand-tag" style="margin-bottom: 4px;">Coaches</div>
+          <h2 class="card-title" style="margin-bottom: 6px;">Coach Dashboard</h2>
+          <p class="subtitle">Sign in with Google in the top-right corner to create teams, manage your roster, and view season analytics.</p>
+        </div>
+      </div>
+
+      <!-- Unlocked Athlete Series Entry Form -->
+      <div id="athlete-log-panel" class="card hidden">
+        <div class="card-header">
+          <div>
+            <span class="badge badge-win" style="margin-bottom: 4px;">Athlete Log Active</span>
+            <h2 id="athlete-team-title" class="card-title">Team</h2>
+          </div>
+          <button class="btn-outline" onclick="exitAthleteLog()">Change Team Code</button>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 16px;">
+          <div>
+            <label>Match Date</label>
+            <input type="date" id="ath-series-date" />
+          </div>
+          <div>
+            <label>Opponent</label>
+            <input id="ath-series-opponent" placeholder="Opponent School" />
+          </div>
+          <div>
+            <label>Match Type</label>
+            <select id="ath-series-type">
+              <option value="Official">Official</option>
+              <option value="Scrimmage">Scrimmage</option>
+            </select>
+          </div>
+          <div>
+            <label>Series Format</label>
+            <select id="ath-series-format" onchange="buildAthleteGameCards()">
+              <option value="Bo5">Best of 5</option>
+              <option value="Bo7">Best of 7</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 18px;">
+          <div>
+            <label>Games Won</label>
+            <input type="number" id="ath-series-won" min="0" max="4" value="3" />
+          </div>
+          <div>
+            <label>Games Lost</label>
+            <input type="number" id="ath-series-lost" min="0" max="4" value="0" />
+          </div>
+          <div style="grid-column: span 2;">
+            <label>Ballchasing.com Replay Group URL (Optional)</label>
+            <input id="ath-series-replay" placeholder="https://ballchasing.com..." />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <span class="subtitle">Log stats for the 3 active athletes per game played.</span>
+          <button class="btn-outline" onclick="addAthleteGameBlock()">+ Add Game</button>
+        </div>
+
+        <div id="ath-games-entry-container"></div>
+
+        <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+          <button class="btn" onclick="submitAthleteSeries()">Submit Match Log</button>
+        </div>
+      </div>
     </div>
 
     <div id="app-main" class="hidden">
